@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Panadería Profesional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #fcfbfa;
+            color: #1c1917;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* Estilos optimizados para sliders táctiles */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+            height: 40px; /* Mayor zona de toque */
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 26px;
+            width: 26px;
+            border-radius: 50%;
+            background: #d97706; /* Amber-600 */
+            border: 4px solid #ffffff;
+            cursor: pointer;
+            margin-top: -10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            transition: transform 0.1s ease;
+        }
+
+        input[type=range]::-webkit-slider-thumb:active {
+            transform: scale(1.2);
+            background: #b45309;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #e7e5e4;
+            border-radius: 9999px;
+        }
+
+        /* Cambios drásticos para legibilidad y contraste en móvil */
+        .step-card {
+            transition: all 0.25s ease;
+            background-color: #ffffff;
+            border: 2px solid #e7e5e4;
+        }
+        
+        /* Cuando el paso está completado */
+        .step-card.completed {
+            background-color: #f4fbf7; /* Fondo verde sumamente sutil para indicar éxito sin perder contraste */
+            border-color: #86efac; /* Borde verde claro */
+        }
+
+        .step-card.completed h3 {
+            color: #166534; /* Texto verde oscuro muy legible */
+            text-decoration: line-through;
+        }
+
+        .step-card.completed p {
+            color: #3f6212; /* Texto descriptivo verde oscuro para mantener excelente contraste */
+        }
+        
+        .btn-tipo {
+            transition: all 0.2s ease;
+        }
+        
+        .btn-tipo.active {
+            border-color: #d97706;
+            background-color: #fef3c7;
+            color: #78350f;
+            box-shadow: 0 4px 12px rgba(217, 119, 6, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen px-3 py-6 md:p-8">
+
+    <div class="max-w-4xl mx-auto space-y-6">
+        
+        <!-- Encabezado de la App -->
+        <div class="text-center space-y-3 py-2">
+            <div class="flex justify-center">
+                <div class="p-3.5 bg-amber-100/70 rounded-2xl text-amber-700 shadow-sm">
+                    <i data-lucide="wheat" class="w-8 h-8"></i>
+                </div>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-extrabold text-stone-900 tracking-tight">Obrador de Pan</h1>
+            <p class="text-stone-500 text-sm md:text-base max-w-xl mx-auto font-medium px-2">
+                Ajusta las unidades y sigue el paso a paso de forma clara y sin perderte.
+            </p>
+        </div>
+
+        <!-- Panel de Configuración -->
+        <div class="bg-white rounded-2xl p-5 md:p-6 shadow-md border border-stone-200">
+            <h2 class="text-xl font-bold mb-5 flex items-center gap-2.5 text-stone-800">
+                <i data-lucide="settings" class="text-amber-600 w-5.5 h-5.5"></i> 1. Tipo y Unidades
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Tipo de pan -->
+                <div class="space-y-3">
+                    <span class="block text-xs font-bold text-stone-400 uppercase tracking-wider">¿Qué vas a hornear hoy?</span>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="btn-molde" class="btn-tipo active p-4 rounded-xl border-2 flex items-center justify-center gap-3 border-amber-500 bg-amber-50 text-amber-700" onclick="setTipo('molde')">
+                            <i data-lucide="sandwich" class="w-5 h-5 text-amber-600"></i>
+                            <span class="font-bold text-sm">Pan de Molde</span>
+                        </button>
+                        <button id="btn-panecillos" class="btn-tipo p-4 rounded-xl border-2 flex items-center justify-center gap-3 border-stone-250 text-stone-600 hover:bg-stone-50" onclick="setTipo('panecillos')">
+                            <i data-lucide="cookie" class="w-5 h-5 text-stone-500"></i>
+                            <span class="font-bold text-sm">Panecillos</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Cantidades dinámicas -->
+                <div class="space-y-5 flex flex-col justify-center">
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center px-1">
+                            <span class="block text-xs font-bold text-stone-400 uppercase tracking-wider">Cantidad de unidades</span>
+                            <span class="text-xs text-stone-500 font-semibold" id="limite-aviso">(Máx 2 moldes)</span>
+                        </div>
+                        <div class="flex items-center gap-4 bg-stone-50 p-3 rounded-xl border border-stone-200">
+                            <input type="range" id="input-unidades" min="1" max="2" value="1" oninput="actualizarValores()">
+                            <span id="valor-unidades" class="font-black text-xl w-10 text-center text-amber-700">1</span>
+                        </div>
+                    </div>
+
+                    <div id="seccion-peso" class="space-y-2 hidden">
+                        <span class="block text-xs font-bold text-stone-400 uppercase tracking-wider px-1">Peso por panecillo</span>
+                        <div class="flex items-center gap-4 bg-stone-50 p-3 rounded-xl border border-stone-200">
+                            <input type="range" id="input-peso" min="30" max="200" step="10" value="100" oninput="actualizarValores()">
+                            <span id="valor-peso" class="font-black text-xl w-16 text-center text-amber-700">100g</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Secciones Principales: Ingredientes y Pasos -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- INGREDIENTES -->
+            <div class="lg:col-span-5 space-y-4">
+                <div class="bg-white rounded-2xl p-5 md:p-6 shadow-md border border-stone-200">
+                    <div class="flex items-center justify-between mb-4 border-b border-stone-100 pb-3">
+                        <div>
+                            <h2 class="text-lg font-bold text-stone-800">Ingredientes</h2>
+                            <p class="text-xs text-stone-400 font-semibold uppercase tracking-wider">Cantidades calculadas</p>
+                        </div>
+                        <i data-lucide="scale" class="text-stone-400 w-5 h-5"></i>
+                    </div>
+
+                    <!-- Gráfico de distribución de ingredientes (Actualizado a 60% Hidratación) -->
+                    <div class="mb-5 space-y-1.5">
+                        <div class="h-4 w-full bg-stone-100 rounded-full flex overflow-hidden border border-stone-200">
+                            <div id="bar-harina" class="bg-amber-600 h-full" style="width: 57.5%;"></div>
+                            <div id="bar-liquidos" class="bg-sky-500 h-full" style="width: 34.5%;"></div>
+                            <div id="bar-otros" class="bg-yellow-500 h-full" style="width: 8%;"></div>
+                        </div>
+                        <div class="flex justify-between text-[10px] text-stone-500 px-1 font-bold">
+                            <span>Harina (57.5%)</span>
+                            <span>Líquidos (34.5%)</span>
+                            <span>Otros (8%)</span>
+                        </div>
+                    </div>
+
+                    <!-- Listado por grupos con alto contraste -->
+                    <div class="space-y-4">
+                        <!-- Harinas -->
+                        <div>
+                            <div class="text-[10px] font-extrabold text-stone-400 uppercase tracking-wider mb-1.5">Harinas</div>
+                            <div id="grupo-base" class="space-y-1"></div>
+                        </div>
+
+                        <!-- Hidratación -->
+                        <div>
+                            <div class="text-[10px] font-extrabold text-stone-400 uppercase tracking-wider mb-1.5">Hidratación</div>
+                            <div id="grupo-liquidos" class="space-y-1"></div>
+                        </div>
+
+                        <!-- Otros -->
+                        <div>
+                            <div class="text-[10px] font-extrabold text-stone-400 uppercase tracking-wider mb-1.5">Grasas y Condimentos</div>
+                            <div id="grupo-complementos" class="space-y-1"></div>
+                        </div>
+                    </div>
+
+                    <!-- Datos totales inferiores -->
+                    <div class="mt-6 pt-5 border-t border-stone-100 space-y-3">
+                        <div class="bg-stone-50 p-3 rounded-xl border border-stone-200 flex justify-between items-center">
+                            <div>
+                                <span class="text-[11px] text-stone-500 font-bold uppercase tracking-wider block">Total Masa</span>
+                                <span class="text-stone-400 text-[10px] font-semibold" id="subtexto-peso">1 molde</span>
+                            </div>
+                            <span id="total-masa" class="text-xl font-extrabold text-stone-800">1044g</span>
+                        </div>
+
+                        <div class="bg-amber-50/70 p-3 rounded-xl border border-amber-200/50 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="droplet" class="w-4 h-4 text-amber-700"></i>
+                                <span class="text-xs text-amber-850 font-bold">Tasa de Hidratación</span>
+                            </div>
+                            <span class="text-sm font-black text-amber-850">60%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PASOS -->
+            <div class="lg:col-span-7 bg-white rounded-2xl p-5 md:p-6 shadow-md border border-stone-200">
+                <div class="flex items-center justify-between mb-6 border-b border-stone-100 pb-3">
+                    <h2 class="text-lg font-bold flex items-center gap-2 text-stone-800">
+                        <i data-lucide="chef-hat" class="text-amber-600 w-5.5 h-5.5"></i> 2. Pasos a seguir
+                    </h2>
+                    <span id="contador-pasos" class="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-1.5 rounded-lg">
+                        0 / 8 Hechos
+                    </span>
+                </div>
+
+                <!-- Contenedor de pasos interactivos sin fondos complejos -->
+                <div id="lista-pasos" class="space-y-3.5">
+                    <!-- Dinámico -->
+                </div>
+
+                <!-- Mensaje de éxito final -->
+                <div id="mensaje-exito" class="hidden mt-6 p-5 bg-emerald-50 border-2 border-emerald-200 rounded-2xl text-center space-y-2">
+                    <h3 class="text-lg font-bold text-emerald-800">¡Pan listo! 🎉</h3>
+                    <p class="text-emerald-700 text-sm font-medium">Tus panes están listos para disfrutar. ¡Buen provecho!</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Inicializar iconos
+        lucide.createIcons();
+
+        const RECETA_BASE = {
+            harina: { name: 'Harina de trigo', amount: 600, unit: 'g', icon: 'wheat', color: 'text-amber-600', grupo: 'base' },
+            leche: { name: 'Leche entera', amount: 220, unit: 'g', icon: 'glass-water', color: 'text-blue-500', grupo: 'liquidos' },
+            agua: { name: 'Agua tibia', amount: 140, unit: 'g', icon: 'droplet', color: 'text-sky-500', grupo: 'liquidos' }, // Incrementado a 140g para 60% de hidratación total
+            sal: { name: 'Sal marina', amount: 12, unit: 'g', icon: 'scale', color: 'text-stone-400', grupo: 'complementos' },
+            azucar: { name: 'Azúcar blanco', amount: 20, unit: 'g', icon: 'sparkles', color: 'text-amber-400', grupo: 'complementos' },
+            levadura: { name: 'Levadura fresca', amount: 12, unit: 'g', icon: 'activity', color: 'text-emerald-600', grupo: 'complementos' },
+            mantequilla: { name: 'Mantequilla', amount: 40, unit: 'g', icon: 'cookie', color: 'text-yellow-600', grupo: 'complementos' }
+        };
+
+        const PESO_BASE = 1044; // Peso total actualizado con la nueva cantidad de agua
+        
+        let estado = {
+            tipo: 'molde',
+            unidades: 1,
+            peso: 100,
+            pasosCompletados: new Set()
+        };
+
+        function setTipo(nuevoTipo) {
+            estado.tipo = nuevoTipo;
+            
+            // Alternar estado activo en botones
+            document.getElementById('btn-molde').className = `btn-tipo p-4 rounded-xl border-2 flex items-center justify-center gap-3 ${nuevoTipo === 'molde' ? 'active border-amber-500 bg-amber-50 text-amber-700' : 'border-stone-200 text-stone-600 hover:bg-stone-50'}`;
+            document.getElementById('btn-panecillos').className = `btn-tipo p-4 rounded-xl border-2 flex items-center justify-center gap-3 ${nuevoTipo === 'panecillos' ? 'active border-amber-500 bg-amber-50 text-amber-700' : 'border-stone-200 text-stone-600 hover:bg-stone-50'}`;
+
+            const inputUnidades = document.getElementById('input-unidades');
+            const seccionPeso = document.getElementById('seccion-peso');
+            const avisoLimites = document.getElementById('limite-aviso');
+
+            if (nuevoTipo === 'molde') {
+                inputUnidades.max = 2;
+                estado.unidades = 1;
+                seccionPeso.classList.add('hidden');
+                avisoLimites.textContent = '(Máx 2 moldes)';
+            } else {
+                inputUnidades.max = 20;
+                estado.unidades = 10;
+                seccionPeso.classList.remove('hidden');
+                avisoLimites.textContent = '(Máx 20 unidades)';
+            }
+            
+            inputUnidades.value = estado.unidades;
+            actualizarValores();
+        }
+
+        function actualizarValores() {
+            estado.unidades = parseInt(document.getElementById('input-unidades').value);
+            estado.peso = parseInt(document.getElementById('input-peso').value);
+            
+            document.getElementById('valor-unidades').textContent = estado.unidades;
+            document.getElementById('valor-peso').textContent = estado.peso + 'g';
+
+            const subtexto = document.getElementById('subtexto-peso');
+            if (estado.tipo === 'molde') {
+                subtexto.textContent = `${estado.unidades} ${estado.unidades === 1 ? 'Molde' : 'Moldes'}`;
+            } else {
+                subtexto.textContent = `${estado.unidades} panecillos x ${estado.peso}g`;
+            }
+
+            renderizarIngredientes();
+            renderizarPasos();
+        }
+
+        function renderizarIngredientes() {
+            const pesoTotal = estado.tipo === 'molde' 
+                ? estado.unidades * PESO_BASE 
+                : estado.unidades * estado.peso;
+            
+            const multiplicador = pesoTotal / PESO_BASE;
+
+            document.getElementById('total-masa').textContent = Math.round(pesoTotal) + 'g';
+
+            const gBase = document.getElementById('grupo-base');
+            const gLiquidos = document.getElementById('grupo-liquidos');
+            const gComplem = document.getElementById('grupo-complementos');
+
+            gBase.innerHTML = '';
+            gLiquidos.innerHTML = '';
+            gComplem.innerHTML = '';
+
+            for (const [clave, item] of Object.entries(RECETA_BASE)) {
+                const cantidadSinDecimales = Math.round(item.amount * multiplicador);
+                
+                const div = document.createElement('div');
+                div.className = 'flex items-center justify-between p-2.5 rounded-lg bg-stone-50 border border-stone-200/60';
+                div.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="${item.icon}" class="w-4 h-4 ${item.color} shrink-0"></i>
+                        <span class="font-medium text-stone-700 text-xs">${item.name}</span>
+                    </div>
+                    <div class="font-bold text-stone-900 text-xs">
+                        ${cantidadSinDecimales} <span class="text-stone-400 font-normal">g</span>
+                    </div>
+                `;
+
+                if (item.grupo === 'base') gBase.appendChild(div);
+                else if (item.grupo === 'liquidos') gLiquidos.appendChild(div);
+                else gComplem.appendChild(div);
+            }
+            lucide.createIcons();
+        }
+
+        function togglePaso(index) {
+            if (estado.pasosCompletados.has(index)) {
+                estado.pasosCompletados.delete(index);
+            } else {
+                estado.pasosCompletados.add(index);
+            }
+            renderizarPasos();
+        }
+
+        function renderizarPasos() {
+            const pasos = [
+                {
+                    title: 'Amasado inicial',
+                    desc: 'Introduce todos los ingredientes en la amasadora y amasa durante 5 minutos a velocidad media hasta que esté homogénea.',
+                    icon: 'chef-hat', time: '5 min'
+                },
+                {
+                    title: 'Fermentación en bloque',
+                    desc: 'Deja reposar la masa en un bol cubierto con film o paño a temperatura ambiente.',
+                    icon: 'timer', time: '60 min'
+                },
+                {
+                    title: 'División de la masa',
+                    desc: estado.tipo === 'molde' 
+                        ? `Divide la masa de forma equitativa en ${estado.unidades} porción/es.` 
+                        : `Divide la masa en ${estado.unidades} porciones de unos ${estado.peso}g cada una.`,
+                    icon: 'scale', time: '10 min'
+                },
+                {
+                    title: 'Formado de panes',
+                    desc: estado.tipo === 'molde'
+                        ? 'Forma los panes enrollándolos firmemente e introdúcelos en los moldes forrados con papel de hornear.'
+                        : 'Forma pequeños bollitos redondos con las manos y colócalos bien separados sobre una bandeja con papel.',
+                    icon: estado.tipo === 'molde' ? 'sandwich' : 'cookie', time: '15 min'
+                },
+                {
+                    title: 'Fermentación final',
+                    desc: 'Deja que crezcan en volumen. Sabrás que están listos al tocarlos con suavidad: la masa debe hundirse un poco y volver despacio.',
+                    icon: 'wind', time: 'Variable'
+                },
+                {
+                    title: 'Precalentar horno',
+                    desc: 'Precalienta a 200 °C con calor arriba y abajo sin ventilación para no resecar el pan.',
+                    icon: 'thermometer', time: '200 °C'
+                },
+                {
+                    title: 'Horneado controlado',
+                    desc: estado.tipo === 'molde'
+                        ? 'Hornea durante unos 35 minutos hasta que la superficie se vea bien dorada.'
+                        : 'Hornea hasta que adquieran un color dorado bonito. Revísalos a partir de los 15 minutos.',
+                    icon: 'flame', time: estado.tipo === 'molde' ? '35 min' : '15-20 min'
+                },
+                {
+                    title: 'Enfriamiento en rejilla',
+                    desc: estado.tipo === 'molde'
+                        ? 'Saca del horno y desmolda inmediatamente. Déjalos enfriar del todo sobre una rejilla para que no queden húmedos.'
+                        : 'Retíralos con cuidado y colócalos directamente sobre una rejilla hasta enfriar por completo.',
+                    icon: 'wind', time: 'Enfriar'
+                }
+            ];
+
+            const contenedor = document.getElementById('lista-pasos');
+            contenedor.innerHTML = '';
+
+            pasos.forEach((paso, index) => {
+                const isCompleted = estado.pasosCompletados.has(index);
+                
+                const div = document.createElement('div');
+                div.className = `step-card p-4 rounded-xl flex gap-3 cursor-pointer ${isCompleted ? 'completed shadow-none' : 'shadow-sm hover:border-amber-300'}`;
+                div.onclick = () => togglePaso(index);
+
+                div.innerHTML = `
+                    <div class="flex-shrink-0 mt-0.5">
+                        <i data-lucide="${isCompleted ? 'check-circle-2' : 'circle'}" class="w-6 h-6 ${isCompleted ? 'text-emerald-600' : 'text-stone-300'}"></i>
+                    </div>
+                    <div class="flex-1 space-y-1">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                            <h3 class="text-sm font-bold text-stone-900">
+                                ${index + 1}. ${paso.title}
+                            </h3>
+                            <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-stone-100 text-stone-500 w-fit shrink-0">
+                                <i data-lucide="${paso.icon}" class="w-3 h-3"></i>
+                                ${paso.time}
+                            </span>
+                        </div>
+                        <p class="text-xs leading-relaxed text-stone-600">
+                            ${paso.desc}
+                        </p>
+                    </div>
+                `;
+                contenedor.appendChild(div);
+            });
+
+            document.getElementById('contador-pasos').textContent = `${estado.pasosCompletados.size} / ${pasos.length} Hechos`;
+            
+            const mensajeExito = document.getElementById('mensaje-exito');
+            if (estado.pasosCompletados.size === pasos.length) {
+                mensajeExito.classList.remove('hidden');
+            } else {
+                mensajeExito.classList.add('hidden');
+            }
+
+            lucide.createIcons();
+        }
+
+        // Inicializar por defecto
+        actualizarValores();
+
+    </script>
+</body>
+</html>
